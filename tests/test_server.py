@@ -221,8 +221,10 @@ def test_send_message_to_a_pane_id_keeps_the_pane_refusal_when_the_snapshot_fail
         True,
         [{"type": "text", "text": PANE_ID_REFUSAL}],
     )
-    errors = [record for record in caplog.records if record.getMessage() == "herdr call failed"]
-    assert [record.herdr_code for record in errors] == ["server_not_running"]
+    herdr_error_records = [
+        record for record in caplog.records if record.getMessage() == "herdr call failed"
+    ]
+    assert [record.herdr_code for record in herdr_error_records] == ["server_not_running"]
 
 
 @pytest.mark.parametrize(("prompt_result", "sentence"), PROMPT_FAILURE_SENTENCES)
