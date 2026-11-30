@@ -181,9 +181,11 @@ def orchestrator_snapshot(
     tab_number: int = 1,
     name: str | None = "alpha",
     kind: str | None = "claude",
+    workspace_label: str = "api",
 ) -> dict[str, Any]:
     payload = copy.deepcopy(snapshot_json)
     snapshot = payload["result"]["snapshot"]
+    snapshot["workspaces"][0]["label"] = workspace_label
     snapshot["agents"][0]["agent_status"] = status
     if kind is None:
         del snapshot["agents"][0]["agent"]
@@ -262,15 +264,24 @@ NOT_ORCHESTRATOR = "I can only send messages to an orchestrator agent."
 AGENT_BLOCKED = "That agent is waiting on a dialog, so I did not send the message."
 MAYBE_SENT = "The message may have been sent. Check the agent's activity before you send it again."
 BUSY = "That agent is busy, so I did not send the message."
+PANE_ID_REFUSAL = "Name the agent instead of its pane. You can name it with herdr agent rename."
+UNNAMED_ORCHESTRATOR_IN_API = (
+    "The orchestrator in workspace api has no herdr name. "
+    "Name the agent in pane w1:p1 with herdr agent rename."
+)
 SEND_MESSAGE_REFUSALS = [
+    ("w1:p1", MESSAGE, {}, [SNAPSHOT_ARGS], PANE_ID_REFUSAL),
+    ("Alpha!", MESSAGE, {}, [SNAPSHOT_ARGS], "That is not a valid agent name."),
+    ("w1:p1", MESSAGE, {"name": None}, [SNAPSHOT_ARGS], UNNAMED_ORCHESTRATOR_IN_API),
+    ("api", MESSAGE, {"name": None}, [SNAPSHOT_ARGS], UNNAMED_ORCHESTRATOR_IN_API),
     (
-        "w1:p1",
+        "API Tools",
         MESSAGE,
-        {},
-        [],
-        "Name the agent instead of its pane. You can name it with herdr agent rename.",
+        {"name": None, "workspace_label": "API Tools"},
+        [SNAPSHOT_ARGS],
+        "The orchestrator in workspace API Tools has no herdr name. "
+        "Name the agent in pane w1:p1 with herdr agent rename.",
     ),
-    ("Alpha!", MESSAGE, {}, [], "That is not a valid agent name."),
     ("alpha", "run\0 the tests", {}, [], UNSENDABLE_CHARACTER),
     ("alpha", "run the tests\nnow", {}, [], UNSENDABLE_CHARACTER),
     ("alpha", "run\x1b[201~ the tests", {}, [], UNSENDABLE_CHARACTER),
