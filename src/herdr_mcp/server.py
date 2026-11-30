@@ -78,7 +78,8 @@ SERVER_INSTRUCTIONS = (
     "When several remain and the user named no workspace, ask which workspace. "
     "That is the only question you ask. "
     "When several remain in the named workspace, say the orchestrator is ambiguous. "
-    "When the one remaining target is a pane id, say the orchestrator has no herdr name. "
+    "When the one remaining target is a pane id, say the orchestrator in that workspace has no "
+    "herdr name and read its full pane id aloud. "
     "When none remains, say the list found no orchestrator. "
     "The server asks the orchestrator to reply in plain text and to list numbered options "
     "instead of opening a question dialog. Read those options aloud. "
@@ -94,6 +95,8 @@ SERVER_INSTRUCTIONS = (
     "When the screen does not show an answer to the user's message, say what it does show. "
     "When waiting_on_dialog is true or the send is refused because the orchestrator is "
     "waiting on a dialog, say it needs attention at the computer. "
+    "When a refusal says an orchestrator has no herdr name, read its workspace and full pane id "
+    "aloud and send the message nowhere else. "
     "When sent is true and screen is null, say the message was delivered "
     "and the screen could not be read. "
     "When screen says the screen is empty, say the message was delivered "
@@ -107,6 +110,7 @@ SERVER_INSTRUCTIONS = (
     "When the screen shows no answer or next step, say so instead of guessing. "
     "In a summary, do not say tool names, result field names, status codes, pane ids, "
     "file paths, commands, code or raw screen lines unless the user asks for details. "
+    "When you tell the user that an orchestrator has no herdr name, do say its full pane id. "
     "When reading numbered options, keep every detail the user needs to tell the options "
     "apart, such as a file, a command or a code. "
     "Keep answers short enough to speak aloud. "
@@ -244,12 +248,8 @@ def build_app(settings: Settings, herdr: Herdr, history: ConversationHistory) ->
         started = time.monotonic()
         outcome = "error"
         try:
-            if ":" in agent:
-                return _error_result(
-                    "Name the agent instead of its pane. You can name it with herdr agent rename."
-                )
             if not AGENT_NAME.fullmatch(agent):
-                return _error_result("That is not a valid agent name.")
+                return _error_result(_refusal_for_a_target_that_is_not_a_name(agent, herdr))
             if CONTROL_CHARACTER.search(text):
                 return _error_result("The message contains a character I cannot send.")
             try:
@@ -388,7 +388,8 @@ def _is_agent_target(value: str) -> bool:
 def _sendable_orchestrator_or_refusal(name: str, records: list[AgentRecord]) -> AgentRecord | str:
     record = next((record for record in records if record.name == name), None)
     if record is None:
-        return f"No agent named {name} is running."
+        unnamed_refusal = _refusal_naming_the_unnamed_orchestrator(name, records)
+        return unnamed_refusal or f"No agent named {name} is running."
     if record.agents_in_tab > 1:
         return "That tab has more than one agent, so I did not send the message."
     if not is_orchestrator(record):
@@ -398,6 +399,37 @@ def _sendable_orchestrator_or_refusal(name: str, records: list[AgentRecord]) -> 
     if record.status not in READY_STATUSES:
         return STATUS_REFUSALS.get(record.status, READINESS_UNKNOWN)
     return record
+
+
+def _refusal_for_a_target_that_is_not_a_name(target: str, herdr: Herdr) -> str:
+    if ":" in target:
+        refusal = "Name the agent instead of its pane. You can name it with herdr agent rename."
+    else:
+        refusal = "That is not a valid agent name."
+    try:
+        records = herdr.snapshot()
+    except HerdrError as error:
+        _log_herdr_error(error)
+        return refusal
+    return _refusal_naming_the_unnamed_orchestrator(target, records) or refusal
+
+
+def _refusal_naming_the_unnamed_orchestrator(target: str, records: list[AgentRecord]) -> str | None:
+    unnamed_orchestrators = [
+        record for record in records if not record.name and is_orchestrator_position(record)
+    ]
+    exact_pane_matches = [record for record in unnamed_orchestrators if record.pane_id == target]
+    workspace_label_matches = [
+        record for record in unnamed_orchestrators if record.workspace_label == target
+    ]
+    matches = exact_pane_matches or workspace_label_matches
+    if len(matches) != 1:
+        return None
+    record = matches[0]
+    return (
+        f"The orchestrator in workspace {record.workspace_label} has no herdr name. "
+        f"Name the agent in pane {record.pane_id} with herdr agent rename."
+    )
 
 
 def _spoken_error(error: HerdrError) -> CallToolResult:
