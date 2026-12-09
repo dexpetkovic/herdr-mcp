@@ -15,6 +15,7 @@ from conftest import (
     LONGEST_MESSAGE,
     MESSAGE,
     ORCHESTRATOR_SUMMARY,
+    PANE_ID_REFUSAL,
     PROMPT_FAILURE_SENTENCES,
     QUOTED_MESSAGE,
     RECAP,
@@ -204,6 +205,26 @@ def test_send_message_refuses_without_prompting(
     assert runner.calls == expected_calls
     records = [record for record in caplog.records if record.getMessage() == "tool call"]
     assert [(record.tool, record.outcome) for record in records] == [("send_message", "error")]
+
+
+def test_send_message_to_a_pane_id_keeps_the_pane_refusal_when_the_snapshot_fails(
+    fake_runner, caplog
+):
+    caplog.set_level(logging.INFO, logger="herdr_mcp")
+    runner = fake_runner({SNAPSHOT_ARGS: failed_with("server_not_running")})
+
+    with mcp_session(Herdr("herdr", runner)) as (client, headers):
+        call = tool_call("send_message", {"agent": "w1:p1", "text": MESSAGE})
+        result = client.post("/mcp", headers=headers, json=call).json()["result"]
+
+    assert (result["isError"], result["content"]) == (
+        True,
+        [{"type": "text", "text": PANE_ID_REFUSAL}],
+    )
+    herdr_error_records = [
+        record for record in caplog.records if record.getMessage() == "herdr call failed"
+    ]
+    assert [record.herdr_code for record in herdr_error_records] == ["server_not_running"]
 
 
 @pytest.mark.parametrize(("prompt_result", "sentence"), PROMPT_FAILURE_SENTENCES)
