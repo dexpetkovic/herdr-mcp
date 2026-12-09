@@ -175,7 +175,9 @@ labels to distinguish projects. Tab 1 of that workspace holds only the orchestra
 name starts with `rev-` or contains `-rev-`, such as `rev-main` or `hm-rev-main`.
 
 `list_agents` lists the orchestrators in that layout. `send_message` sends only to a named
-orchestrator in that layout. Set the orchestrator's name with `herdr agent rename`. The server tells
+orchestrator in that layout. A hand-started orchestrator can lose its herdr name at a `/clear`
+and loses it when it exits. [Keep each orchestrator named](docs/deploy.md#keep-each-orchestrator-named)
+shows how to start an orchestrator that keeps its name. The server tells
 the client to send your words unchanged. `send_message` checks the orchestrator's status once before
 the send. It sends only if that check shows the orchestrator idle or done, or shows a busy Claude Code
 orchestrator. A message to a busy Claude Code orchestrator is sent without waiting for the turn. It
