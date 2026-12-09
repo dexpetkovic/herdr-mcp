@@ -351,10 +351,10 @@ conversation what you talked about. The answer should name the recap.
 
 ### Keep each orchestrator named
 
-`send_message` sends only to an orchestrator that has a herdr name. herdr clears every agent's
-name when the agent exits. herdr keeps the name of an agent that herdr started while its process
-runs, through `/clear`, resume and compaction. An agent that you started by hand can lose its name when it starts a new
-session, such as after Claude Code's `/clear`.
+`send_message` sends only to an orchestrator that has a herdr name. herdr clears every agent's name
+when the agent exits. herdr keeps the name of an agent that herdr started while its process runs,
+through `/clear`, resume and compaction. An agent that you started by hand can lose its name when it
+starts a new session, such as after Claude Code's `/clear`.
 
 Start each orchestrator through herdr. Leave the orchestrator's pane at its shell prompt, and run
 the start command from another pane. This example starts Claude Code as `project-main` in pane
@@ -364,12 +364,12 @@ the start command from another pane. This example starts Claude Code as `project
 herdr agent start project-main --kind claude --pane w1:p1
 ```
 
-Replace `project-main` with the orchestrator's name and `w1:p1` with its pane id. Use
-`--kind codex` for a Codex orchestrator. The name starts with an ASCII lowercase letter and holds up to
-32 lowercase letters, digits, hyphens and underscores. No other live agent on the herdr server may
-hold it. It must not start with `rev-` or contain `-rev-`, because herdr-mcp treats such a name as
-a reviewer. Start the orchestrator the same way after it exits. The ai-scaffolding bootstrap
-starts agents this way for its users.
+Replace `project-main` with the orchestrator's name and `w1:p1` with its pane id. Use `--kind codex`
+for a Codex orchestrator. The name starts with an ASCII lowercase letter and holds up to 32
+lowercase letters, digits, hyphens and underscores. No other live agent on the herdr server may hold
+it. It must not start with `rev-` or contain `-rev-`, because herdr-mcp treats such a name as a
+reviewer. Start the orchestrator the same way after it exits. The ai-scaffolding bootstrap starts
+agents this way for its users.
 
 Name an orchestrator that you started by hand with `herdr agent rename <pane id> <name>`. It can
 lose that name again at its next `/clear` and loses it when it exits.
