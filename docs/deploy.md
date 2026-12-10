@@ -349,6 +349,31 @@ approval_mode = "approve"
 Restart the orchestrator after the change. Send it a voice message, then ask Grok in a new
 conversation what you talked about. The answer should name the recap.
 
+### Keep each orchestrator named
+
+`send_message` sends only to an orchestrator that has a herdr name. herdr clears every agent's name
+when the agent exits. herdr keeps the name of an agent that herdr started while its process runs,
+through `/clear`, resume and compaction. An agent that you started by hand can lose its name when it
+starts a new session, such as after Claude Code's `/clear`.
+
+Start each orchestrator through herdr. Leave the orchestrator's pane at its shell prompt, and run
+the start command from another pane. This example starts Claude Code as `project-main` in pane
+`w1:p1`.
+
+```sh
+herdr agent start project-main --kind claude --pane w1:p1
+```
+
+Replace `project-main` with the orchestrator's name and `w1:p1` with its pane id. Use `--kind codex`
+for a Codex orchestrator. The name starts with an ASCII lowercase letter and holds up to 32
+lowercase letters, digits, hyphens and underscores. No other live agent on the herdr server may hold
+it. It must not start with `rev-` or contain `-rev-`, because herdr-mcp treats such a name as a
+reviewer. Start the orchestrator the same way after it exits. The ai-scaffolding bootstrap starts
+agents this way for its users.
+
+Name an orchestrator that you started by hand with `herdr agent rename <pane id> <name>`. It can
+lose that name again at its next `/clear` and loses it when it exits.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
@@ -364,6 +389,7 @@ conversation what you talked about. The answer should name the recap.
 | The container reports agents from another herdr session. | The container reads only `herdr.sock` in the mounted directory. | Check that the mounted directory holds the socket of the session you want to expose. |
 | herdr-mcp exits with `HERDR_MCP_HISTORY_PATH cannot be written`. | The user that runs herdr-mcp cannot create or write the history file. | Create the history directory as that user with `mkdir -m 700 -p ~/.local/state/herdr-mcp`. In a container, mount it at `/data`. |
 | A message appears in the history without a recap. | The orchestrator has not connected to herdr-mcp, waits on an approval dialog, or has not finished the task. | Follow [Connect the orchestrators](#connect-the-orchestrators). Check the orchestrator's screen for an approval dialog. |
+| Grok says the orchestrator in a workspace has no herdr name. | The agent was never named, or herdr cleared its name. A hand-started agent can lose its name at a `/clear` and loses it when it exits. | Run `herdr agent rename <pane id> <name>` with the pane id Grok read out to name it now. Start it through herdr next time, as [Keep each orchestrator named](#keep-each-orchestrator-named) shows. |
 | Naming an agent fails because the name is taken. | Agent names are global per herdr server. | Give the agent a name that no other agent on the server uses. |
 | The domain also answers on `www.`. | Coolify added a `www.` copy of the domain. | Remove it under **Public access**. |
 | Grok shows old tools or old tool descriptions. | Grok may have cached the tool list for that URL. | Recreate the connector with a new `v` value, such as `/mcp?v=3`, and keep the bearer header. |
